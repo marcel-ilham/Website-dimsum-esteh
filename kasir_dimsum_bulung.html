@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kasir Dimsum Viral - Final</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 min-h-screen p-6">
+  <div class="max-w-3xl mx-auto bg-white shadow-lg rounded-2xl overflow-hidden">
+    <!-- Foto toko di atas -->
+    <img src="WhatsApp Image 2025-11-09 at 21.06.06.jpeg" alt="Dimsum Viral & Es Teh S.O.L.O" class="w-full h-64 object-cover">
+
+    <div class="p-6">
+      <h1 class="text-3xl font-bold text-center mb-4">💰 Kasir Dimsum Viral & Es Teh S.O.L.O 💰</h1>
+
+      <div class="flex justify-center gap-4 mb-6">
+        <button onclick="tampilkanMenu('Makanan')" class="px-4 py-2 bg-red-500 text-white rounded-xl hover:bg-red-600">Makanan</button>
+        <button onclick="tampilkanMenu('Minuman')" class="px-4 py-2 bg-blue-500 text-white rounded-xl hover:bg-blue-600">Minuman</button>
+      </div>
+
+      <div id="daftarMenu" class="grid grid-cols-2 gap-4 mb-6"></div>
+
+      <div class="mb-4">
+        <p class="text-lg font-semibold">Total Bayar: Rp <span id="totalBayar">0</span></p>
+      </div>
+
+      <div class="flex gap-3 items-center mb-4">
+        <label class="font-semibold">Uang Dibayar:</label>
+        <input type="number" id="uangDibayar" class="border p-2 rounded w-full" placeholder="Masukkan jumlah uang">
+        <button onclick="prosesPembayaran()" class="px-4 py-2 bg-green-500 text-white rounded-xl hover:bg-green-600">Hitung & Selesai</button>
+      </div>
+
+      <p class="text-lg font-semibold mb-4">Uang Kembali: Rp <span id="uangKembali">0</span></p>
+
+      <div class="bg-gray-100 p-4 rounded-xl mb-4">
+        <h2 class="text-xl font-bold mb-2">🧾 Struk Pembelian Dimsum Viral & Es Teh S.O.L.O</h2>
+        <pre id="struk" class="text-sm whitespace-pre-wrap"></pre>
+        <div class="flex gap-2 mt-3">
+          <button onclick="cetakStruk()" class="px-3 py-1 bg-indigo-600 text-white rounded hover:bg-indigo-700">Cetak Struk</button>
+          <button onclick="resetPesanan()" class="px-3 py-1 bg-gray-400 text-white rounded hover:bg-gray-500">Reset Transaksi</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const menuList = [
+    { nama: "Dimsum kukus isi 4", harga: 12000, kategori: "Makanan" },
+    { nama: "Dimsum kukus isi 6", harga: 20000, kategori: "Makanan" },
+    { nama: "Dimsum mentai isi 4", harga: 20000, kategori: "Makanan" },
+    { nama: "Dimsum mentai isi 12", harga: 65000, kategori: "Makanan" },
+    { nama: "Dimsum mentai move on", harga: 95000, kategori: "Makanan" },
+    { nama: "Dimsum mentai uforia", harga: 90000, kategori: "Makanan" },
+    { nama: "Es Teh solo", harga: 3000, kategori: "Minuman" },
+    { nama: "Teh kampul", harga: 5000, kategori: "Minuman" },
+    { nama: "Lemon tea", harga: 5000, kategori: "Minuman" },
+    { nama: "Lyche tea", harga: 5000, kategori: "Minuman" },
+    { nama: "Teh susu", harga: 7000, kategori: "Minuman" },
+    { nama: "Coklat", harga: 9000, kategori: "Minuman" },
+    { nama: "Air Mineral", harga: 5000, kategori: "Minuman" },
+  ];
+
+  let pesanan = []; // {nama, harga, jumlah}
+  let total = 0;
+  let waktuTransaksi = null;
+  let uangBayar = 0;
+  let kembalian = 0;
+
+  function tampilkanMenu(kategori) {
+    const daftarMenu = document.getElementById("daftarMenu");
+    daftarMenu.innerHTML = "";
+    const filter = menuList.filter(item => item.kategori === kategori);
+    filter.forEach(item => {
+      // create safe id by replacing spaces and special chars
+      const safeId = 'qty_' + item.nama.replace(/[^a-z0-9]/gi,'_');
+      const div = document.createElement("div");
+      div.className = "p-3 border rounded-xl flex flex-col items-center";
+      div.innerHTML = `
+        <p class="font-semibold mb-1">${item.nama}</p>
+        <p class="text-sm mb-2">Rp${item.harga.toLocaleString('id-ID')}</p>
+        <input type="number" id="${safeId}" min="1" placeholder="Jumlah" class="border rounded p-1 w-20 mb-2 text-center">
+        <button class="bg-yellow-500 text-white px-3 py-1 rounded hover:bg-yellow-600" onclick="tambahPesanan('${item.nama}')">Tambah</button>
+      `;
+      daftarMenu.appendChild(div);
+    });
+  }
+
+  function tambahPesanan(nama) {
+    const item = menuList.find(i => i.nama === nama);
+    const safeId = 'qty_' + nama.replace(/[^a-z0-9]/gi,'_');
+    const qtyInput = document.getElementById(safeId);
+    const jumlah = parseInt(qtyInput.value);
+    if (!jumlah || jumlah <= 0) {
+      alert("Masukkan jumlah yang valid!");
+      return;
+    }
+
+    // jika item sudah ada di pesanan, tambahkan jumlah
+    const existing = pesanan.find(p => p.nama === nama);
+    if (existing) {
+      existing.jumlah += jumlah;
+    } else {
+      pesanan.push({ nama: item.nama, harga: item.harga, jumlah: jumlah });
+    }
+
+    total += item.harga * jumlah;
+    updateUI();
+    qtyInput.value = "";
+  }
+
+  function updateUI() {
+    document.getElementById("totalBayar").textContent = total.toLocaleString('id-ID');
+    updateStruk(false); // update struk (without waktu) saat masih transaksi
+  }
+
+  function prosesPembayaran() {
+    uangBayar = parseInt(document.getElementById("uangDibayar").value) || 0;
+    if (pesanan.length === 0) {
+      alert("Belum ada pesanan!");
+      return;
+    }
+    if (uangBayar < total) {
+      const confirmShort = confirm("Uang dibayar kurang dari total. Tetap lanjutkan? (Struk akan menunjukkan nilai negatif)");
+      if (!confirmShort) return;
+    }
+    kembalian = uangBayar - total;
+    if (kembalian < 0) kembalian = kembalian; // bisa negatif untuk menunjukkan kurang
+    // set waktu transaksi sekarang dengan format lokal Indonesia
+    waktuTransaksi = new Date();
+    updateStruk(true); // sertakan waktu + uang bayar + kembalian
+    document.getElementById("uangKembali").textContent = (uangBayar - total > 0 ? (uangBayar - total).toLocaleString('id-ID') : 0);
+  }
+
+  function formatWaktuIndonesia(dateObj) {
+    if (!dateObj) return "";
+    // contoh: "Kamis, 13 November 2025 - 21:45"
+    const hari = dateObj.toLocaleDateString('id-ID', { weekday: 'long' });
+    const tanggal = dateObj.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+    const waktu = dateObj.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+    return `${hari}, ${tanggal} - ${waktu}`;
+  }
+
+  function updateStruk(includeTime) {
+    let str = "";
+    if (includeTime && waktuTransaksi) {
+      str += `Tanggal : ${formatWaktuIndonesia(waktuTransaksi)}\n`;
+      str += "-------------------------------\n";
+    } else {
+      // tampilkan waktu perkiraan/placeholder saat masih bertransaksi
+      const now = new Date();
+      str += `Tanggal : ${formatWaktuIndonesia(now)}\n`;
+      str += "-------------------------------\n";
+    }
+
+    pesanan.forEach((it, idx) => {
+      const subtotal = it.harga * it.jumlah;
+      str += `${idx + 1}. ${it.nama} (x${it.jumlah}) = Rp ${subtotal.toLocaleString('id-ID')}\n`;
+    });
+
+    str += "-------------------------------\n";
+    str += `Total: Rp ${total.toLocaleString('id-ID')}\n`;
+
+    if (includeTime) {
+      str += `Uang Bayar: Rp ${uangBayar.toLocaleString('id-ID')}\n`;
+      const kemb = (uangBayar - total);
+      str += `Kembalian: Rp ${ (kemb > 0) ? kemb.toLocaleString('id-ID') : '0' }\n`;
+      str += "-------------------------------\n";
+      str += "Terima kasih telah berbelanja!\n";
+    } else {
+      str += "\n(Transaksi belum selesai)\n";
+    }
+
+    document.getElementById("struk").textContent = str;
+  }
+
+  function resetPesanan() {
+    if (!confirm("Reset transaksi? Semua pesanan akan dihapus.")) return;
+    pesanan = [];
+    total = 0;
+    waktuTransaksi = null;
+    uangBayar = 0;
+    kembalian = 0;
+    document.getElementById("uangDibayar").value = "";
+    document.getElementById("uangKembali").textContent = "0";
+    document.getElementById("totalBayar").textContent = "0";
+    document.getElementById("struk").textContent = "";
+    document.getElementById("daftarMenu").innerHTML = "";
+  }
+
+  function cetakStruk() {
+    // open a new window with printable content
+    const printWindow = window.open('', '_blank');
+    const style = `
+      <style>
+        body { font-family: Arial, sans-serif; padding:20px; }
+        pre { white-space: pre-wrap; font-size: 14px; }
+      </style>`;
+    const content = `<h3>Struk Pembelian Dimsum Viral & Es Teh S.O.L.O</h3><pre>${document.getElementById('struk').textContent}</pre>`;
+    printWindow.document.write(style + content);
+    printWindow.document.close();
+    printWindow.focus();
+    printWindow.print();
+  }
+
+  // inisialisasi default: tampilkan makanan
+  tampilkanMenu('Makanan');
+</script>
+</body>
+</html>
